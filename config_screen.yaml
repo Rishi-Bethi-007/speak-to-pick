@@ -1,0 +1,66 @@
+# Speak-to-Pick configuration: SCREEN VERSION (simulated table, no robot).
+# Run: python -m speak_to_pick --config config_screen.yaml study -p P01
+# Default: everything runs on a laptop with no hardware (mock camera, rule
+# matcher, text input, robot dry run). Switch parts to "live" one at a time.
+
+# ---- The INA700 code (camera, model, calibration, robot link) ----------------
+ina700:
+  root: ../pi4_working.grade      # the INA700 folder that holds scripts/, data/, runs/
+  weights:                        # empty = INA700 default (runs/obb/.../best_ncnn_model)
+  conf: 0.25
+  imgsz: 640                      # smaller = faster, less exact (INA700 dashboard --imgsz)
+  shapes: [circle, square, hexagon, triangle, star]   # drop shapes the model gets wrong
+  shape_check: true               # INA700 check: a star/square mislabelled as another shape
+  calibration:                    # empty = INA700 data/calibration.json
+  colour_names: {grey: black}     # detected colour -> the word used for it (the dark triangle counts as black)
+
+camera:
+  type: mock            # mock | image (still frames) | ina700 (Basler via INA700) | opencv (webcam)
+  path: ../pi4_working.grade/data/captured_frames   # for type: image
+  index: 0              # opencv only
+  width: 960
+  height: 600
+  view_rotate: 0        # 0/1/2/3 quarter turns so the operator's side is at the BOTTOM of the view
+                        # ("left/right/front" in commands follow the view)
+
+detector:
+  type: mock            # mock | ina700
+  interval_s: 1.0       # live camera: re-detect at most this often (seconds)
+
+display:
+  max_width: 1100       # the 2448x2048 Basler frame is shrunk to this width on screen
+
+matcher:
+  backend: hybrid         # rule | hybrid (recommended with a small LLM) | ollama | openai | anthropic | wizard
+  llm: ollama           # hybrid only: which LLM rewrites unusual wording (ollama | openai | anthropic)
+  # Examples (check the provider's current model names before use):
+  #   backend: ollama, model: llama3.1:8b          (runs locally, data stays on the PC)
+  #   backend: openai, model: <model name>, api_key_env: OPENAI_API_KEY
+  #   backend: anthropic, model: <model name>, api_key_env: ANTHROPIC_API_KEY
+  model: "qwen2.5:3b"
+  timeout_s: 20
+
+strategy: adaptive      # guess | confirm | adaptive (free mode; the study sets it per block)
+max_questions: 3
+
+speech:
+  enabled: true        # true needs: pip install faster-whisper sounddevice
+  model: small.en       # small.en is clearly more accurate than base.en; medium.en is better still but slower
+  device: cpu           # cpu works everywhere; cuda only with an NVIDIA GPU + CUDA libraries
+  input_device: 1         # empty = Windows default microphone; else the number from `python -m speak_to_pick mics`
+  max_seconds: 8        # longest recording
+  silence_seconds: 0.9  # stop after this much quiet once you have started speaking
+  language: en
+
+tts:
+  engine: pyttsx3       # pyttsx3 | none
+
+robot:
+  type: dry             # dry (prints the pick) | ina700 (real robot via INA700 MainModule.mod)
+  host: 192.168.125.205 # THIS PC's address on the robot network (the PC listens, the robot connects)
+  port: 5000
+  hover_on_confirm: false  # MainModule.mod has no hover move
+
+study:
+  tasks: tasks/tasks.yaml
+  log_dir: logs

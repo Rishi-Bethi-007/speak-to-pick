@@ -51,6 +51,19 @@ def _badge(img, x, y, text, colour):
     cv2.putText(img, text, (x - tw // 2, y + th // 2), FONT, 0.75, DARK, 2, cv2.LINE_AA)
 
 
+def _target_arrow(img, o, scale):
+    """Study: which object the participant should ask for. A white arrow with a black
+    outline below the object, so it is visible on every part colour and never covers
+    the option badges (top right) or the PICK label."""
+    cx = int(o.cx)
+    y_tip = int(o.bbox[3] + 6 * scale)
+    L, hw, sw = int(46 * scale), int(17 * scale), int(6 * scale)
+    pts = np.array([[cx, y_tip], [cx - hw, y_tip + hw], [cx - sw, y_tip + hw], [cx - sw, y_tip + L],
+                    [cx + sw, y_tip + L], [cx + sw, y_tip + hw], [cx + hw, y_tip + hw]], np.int32)
+    cv2.fillPoly(img, [pts], (255, 255, 255), cv2.LINE_AA)
+    cv2.polylines(img, [pts], True, (20, 20, 20), max(2, int(2 * scale)), cv2.LINE_AA)
+
+
 def render(frame, scene: Scene | None, st: OverlayState, show_target: bool = False):
     img = frame.copy()
     h, w = img.shape[:2]
@@ -75,7 +88,7 @@ def render(frame, scene: Scene | None, st: OverlayState, show_target: bool = Fal
             if st.chosen == o.id:
                 cv2.putText(img, "PICK", (x1, y2 + int(22 * scale)), FONT, 0.7 * scale, GREEN, 2, cv2.LINE_AA)
             if show_target and st.target_hint == o.id:
-                cv2.drawMarker(img, (int(o.cx), int(o.cy)), RED, cv2.MARKER_CROSS, 18, 2)
+                _target_arrow(img, o, scale)
 
     if st.listening:
         cv2.circle(img, (30, 30), 12, RED, -1, cv2.LINE_AA)

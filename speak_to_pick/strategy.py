@@ -102,12 +102,28 @@ class Strategy:
 
 
 class GuessStrategy(Strategy):
+    """Never asks. When several objects fit, it picks one of them at random.
+
+    Random, not "the first candidate": the candidate order depends on how the
+    layout was built, so a fixed choice would be right on some study blocks and
+    wrong on others. In the study the choice is seeded per participant and task
+    (reseed), so a session can be replayed exactly.
+    """
+
     name = "guess"
+
+    def __init__(self, seed=None):
+        import random
+
+        self.rng = random.Random(seed)
+
+    def reseed(self, key) -> None:
+        self.rng.seed(str(key))
 
     def decide(self, match: MatchResult, scene: Scene) -> Decision:
         if not match.candidates:
             return Decision(NOT_FOUND, say=_not_found_text(match))
-        return self._act(scene, match.candidates[0])
+        return self._act(scene, self.rng.choice(sorted(match.candidates)))
 
 
 class ConfirmStrategy(Strategy):

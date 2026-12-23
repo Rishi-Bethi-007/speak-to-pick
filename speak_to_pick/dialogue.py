@@ -82,6 +82,11 @@ class DialogueManager:
         self.command = text
         self.questions = 0
         match = self.matcher.match(scene, text, history=self.history[:-1])
+        if (match.interpretation or "").endswith("(nothing recognised)") and len(scene.objects) > 1:
+            # "Okay", "pick the...", "um": no colour, shape or position at all. Every strategy
+            # gets the same reply, so guess never picks a random object on a filler word.
+            d = Decision(NOT_FOUND, say="Sorry, I didn't catch which object. Say its colour, shape or where it is.")
+            return self._apply(text, d, match)
         return self._apply(text, self.strategy.decide(match, scene), match)
 
     def _apply(self, text: str, d: Decision, match: MatchResult | None) -> Turn:

@@ -7,9 +7,11 @@ pandas
 matplotlib
 pytest
 
-# optional, install when you go live
-# faster-whisper      # speech-to-text
-# sounddevice         # microphone
-# pyttsx3             # offline text-to-speech
+# speech in and out
+faster-whisper        # speech-to-text (downloads the Whisper model on first use)
+sounddevice           # microphone
+pyttsx3               # offline text-to-speech (Windows voices)
+
+# optional
 # ultralytics         # YOLO (INA700 model)
 # pypylon             # Basler camera

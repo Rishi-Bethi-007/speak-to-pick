@@ -285,7 +285,7 @@ def test_every_module_imports():
     import importlib
 
     for m in ["app", "benchmark", "cards", "dialogue", "ina700", "io_audio", "matcher", "overlay",
-              "questionnaire", "robot", "scene", "strategy", "study", "vision"]:
+              "questionnaire", "robot", "scene", "speechbench", "strategy", "study", "vision"]:
         importlib.import_module(f"speak_to_pick.{m}")
 
 
@@ -294,8 +294,16 @@ def test_cli_runs_headless(tmp_path):
     import subprocess
     import sys
 
+    import yaml
+
     root = os.path.dirname(os.path.dirname(__file__))
-    out = subprocess.run([sys.executable, "-m", "speak_to_pick", "run", "--no-window"],
+    # Own config, so the test never uses your camera, microphone or robot settings.
+    cfg = {"camera": {"type": "mock"}, "detector": {"type": "mock"}, "matcher": {"backend": "rule"},
+           "speech": {"enabled": False}, "tts": {"engine": "none"}, "robot": {"type": "dry"},
+           "study": {"tasks": "tasks/tasks.yaml", "log_dir": str(tmp_path)}}
+    cfg_path = tmp_path / "test_config.yaml"
+    cfg_path.write_text(yaml.safe_dump(cfg), encoding="utf-8")
+    out = subprocess.run([sys.executable, "-m", "speak_to_pick", "--config", str(cfg_path), "run", "--no-window"],
                          input="pick the blue circle\n:q\n", capture_output=True, text=True,
                          cwd=root, timeout=60)
     assert out.returncode == 0, out.stderr
@@ -340,3 +348,69 @@ def test_homophones():
     m = RuleMatcher()
     assert m.match(s, "the blew star").candidates == [3]
     assert sorted(m.match(s, "pick the read square").candidates) == [2, 4]
+
+
+def test_speechbench_scores_recordings(tmp_path):
+    from speak_to_pick import speechbench
+
+    d = tmp_path / "rec"
+    d.mkdir()
+    for n in ("a.wav", "b.wav", "c.wav"):
+        (d / n).write_bytes(b"RIFF")
+    assert speechbench.run({}, str(d), matcher_spec="rule") is None  # writes the template
+    (d / "recordings.csv").write_text(
+        "file,speaker,layout,said,expect\n"
+        "a.wav,S01,lab,pick the white circle,1\n"
+        "b.wav,S01,lab,the star,3 4\n"
+        "c.wav,S02,lab,the white circle,1\n", encoding="utf-8")
+    heard = {"a.wav": "pick the wide circle", "b.wav": "the star", "c.wav": "the red square"}
+    out = tmp_path / "out"
+    s = speechbench.run({}, str(d), matcher_spec="rule", out_dir=str(out),
+                        transcriber=lambda p, prompt: heard[p.replace("\\", "/").split("/")[-1]])
+    assert s["stats"]["text"]["correct"] == 3
+    assert s["stats"]["prompt"]["wrong"] == 1          # c: heard a different object
+    assert s["asr_caused"] >= 1
+    assert speechbench.wer("pick the white circle", "pick the wide circle") == 0.25
+    assert (out / "speech_summary.md").exists()
+
+
+def test_guess_is_not_tied_to_candidate_order():
+    """Guess must hit ambiguous targets about 1/k of the time in every block, not 0% in one and 75% in another."""
+    import yaml
+
+    from speak_to_pick.vision import MockCamera
+
+    tasks = yaml.safe_load(open(os.path.join(os.path.dirname(os.path.dirname(__file__)), "tasks", "tasks.yaml")))
+    cam, m, g = MockCamera(), RuleMatcher(), make_strategy("guess")
+    for block, ts in tasks["blocks"].items():
+        hits = n = 0
+        for pid in range(60):
+            for t in ts:
+                if not t["ambiguous"]:
+                    continue
+                cam.set_layout(t["objects"])
+                o = t["objects"][t["target"]]
+                g.reseed(f"P{pid}:{t['id']}")
+                d = g.decide(m.match(cam.scene, f"the {o['colour']} {o['shape']}"), cam.scene)
+                hits += d.target == cam.index_to_id[t["target"]]
+                n += 1
+        assert 0.25 < hits / n < 0.6, (block, hits / n)
+    g.reseed("P01:A1")
+    first = g.decide(m.match(cam.scene, "the circle"), cam.scene).target
+    g.reseed("P01:A1")
+    assert g.decide(m.match(cam.scene, "the circle"), cam.scene).target == first  # replayable
+
+
+def test_filler_words_never_pick():
+    import yaml
+
+    from speak_to_pick.vision import MockCamera
+
+    t = yaml.safe_load(open(os.path.join(os.path.dirname(os.path.dirname(__file__)), "tasks", "tasks.yaml")))
+    cam = MockCamera()
+    cam.set_layout(t["blocks"]["B"][3]["objects"])
+    for name in ("guess", "confirm", "adaptive"):
+        for text in ("Okay.", "Pick the...", "um"):
+            turn = DialogueManager(RuleMatcher(), make_strategy(name)).handle(text, cam.scene)
+            assert turn.executed is None and turn.decision.kind == NOT_FOUND, (name, text)
+        assert DialogueManager(RuleMatcher(), make_strategy(name)).handle("the left one", cam.scene).decision.kind != NOT_FOUND

@@ -332,6 +332,8 @@ class StudyController(Controller):
         if self.dm.strategy.name != cond:
             self.set_strategy(cond)
         self.dm.reset()
+        if hasattr(self.dm.strategy, "reseed"):  # guess: same random choice if the session is replayed
+            self.dm.strategy.reseed(f"{self.pid}:{task['id']}")
         if self.ui and self.ui.mock:
             self.ui.cam.set_layout(task["objects"])
             target = self.ui.cam.index_to_id[task["target"]]
@@ -429,6 +431,8 @@ def cmd_simulate(args, cfg):
         for pos, (block, cond) in enumerate(session_plan(pid), start=1):
             dm = DialogueManager(matcher, make_strategy(cond), int(cfg.get("max_questions", 3)))
             for task in tasks["blocks"][block]:
+                if hasattr(dm.strategy, "reseed"):
+                    dm.strategy.reseed(f"{pid}:{task['id']}")
                 cam.set_layout(task["objects"])
                 scene = cam.scene
                 target = cam.index_to_id[task["target"]]
@@ -491,6 +495,13 @@ def cmd_questionnaire(args, cfg):
     qn.collect(args.participant, args.condition, path)
 
 
+def cmd_speechbench(args, cfg):
+    from . import speechbench
+
+    speechbench.run(cfg, args.dir, args.list, args.matcher, out_dir=args.out, model_size=args.model,
+                    compare_prompt=args.compare_prompt)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="speak_to_pick", description="Speak-to-Pick operator interface")
     ap.add_argument("--config", default="config.yaml")
@@ -525,6 +536,15 @@ def main(argv=None):
     p.add_argument("--file", default="tasks/benchmark.yaml")
     p.add_argument("--out", default="logs/benchmark")
     p.set_defaults(fn=cmd_benchmark)
+
+    p = sub.add_parser("speechbench", help="score recorded voice commands (Whisper + matcher)")
+    p.add_argument("--dir", required=True, help="folder with the audio files")
+    p.add_argument("--list", help="CSV describing the recordings (default <dir>/recordings.csv)")
+    p.add_argument("-m", "--matcher", default="config", help="config | rule | hybrid:ollama:qwen2.5:3b ...")
+    p.add_argument("--model", help="Whisper model (default: speech.model in the config)")
+    p.add_argument("--compare-prompt", action="store_true", help="also transcribe without the vocabulary prompt")
+    p.add_argument("--out", default="logs/speech")
+    p.set_defaults(fn=cmd_speechbench)
 
     p = sub.add_parser("mics", help="list, test and choose the microphone")
     p.set_defaults(fn=cmd_mics)
