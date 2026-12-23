@@ -50,6 +50,7 @@ speech:
   input_device: 1         # empty = Windows default microphone; else the number from `python -m speak_to_pick mics`
   max_seconds: 8        # longest recording
   silence_seconds: 0.9  # stop after this much quiet once you have started speaking
+  save_last_recording: true   # keeps logs/last_recording.wav to check the microphone
   language: en
 
 tts:

@@ -89,7 +89,11 @@ def _ask_int(prompt: str, lo: int, hi: int) -> int:
 
 
 def collect(participant: str, condition: str, path: str) -> dict:  # pragma: no cover - interactive
-    print(f"\n=== Questionnaire: participant {participant}, strategy '{condition}' ===")
+    # Clear the terminal so the participant can fill this in without seeing the strategy name
+    # in the command line above.
+    print("\033[2J\033[3J\033[H", end="")
+    print(f"=== Questionnaire: participant {participant}, about the version you just used ===")
+    print("Type a number and press Enter for each statement.\n")
     print("SUS (1 strongly disagree - 5 strongly agree)")
     sus = [_ask_int(f"{i + 1}. {t}", 1, 5) for i, t in enumerate(SUS_ITEMS)]
     print("NASA-RTLX (0-100)")

@@ -414,3 +414,20 @@ def test_filler_words_never_pick():
             turn = DialogueManager(RuleMatcher(), make_strategy(name)).handle(text, cam.scene)
             assert turn.executed is None and turn.decision.kind == NOT_FOUND, (name, text)
         assert DialogueManager(RuleMatcher(), make_strategy(name)).handle("the left one", cam.scene).decision.kind != NOT_FOUND
+
+
+def test_study_never_shows_strategy_names():
+    import yaml
+
+    from speak_to_pick.app import StudyController
+
+    root = os.path.dirname(os.path.dirname(__file__))
+    tasks = yaml.safe_load(open(os.path.join(root, "tasks", "tasks.yaml")))
+    cfg = {"matcher": {"backend": "rule"}, "study": {"log_dir": "/tmp/stp_test_logs"}}
+    ctl = StudyController(cfg, "P01", tasks, practice=False, live_judging=False)
+    for _ in range(3 * 8 + 3):
+        ctl._start_next()
+        shown = " ".join([ctl.state.strategy, ctl.state.banner, ctl.state.status]).lower()
+        assert not any(n in shown for n in ("guess", "confirm", "adaptive")), shown
+        if ctl.finished:
+            break

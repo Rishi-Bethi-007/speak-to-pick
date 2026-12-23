@@ -99,7 +99,8 @@ def render(frame, scene: Scene | None, st: OverlayState, show_target: bool = Fal
     cv2.putText(panel, "Speak-to-Pick", (16, y), FONT, 0.8, DARK, 2, cv2.LINE_AA)
     y += 28
     if st.strategy:
-        cv2.putText(panel, _ascii(f"Strategy: {st.strategy}"), (16, y), FONT, 0.5, (90, 90, 90), 1, cv2.LINE_AA)
+        label = st.strategy if st.strategy.startswith(("Version", "Practice")) else f"Strategy: {st.strategy}"
+        cv2.putText(panel, _ascii(label), (16, y), FONT, 0.5, (90, 90, 90), 1, cv2.LINE_AA)
         y += 22
     if st.banner:
         cv2.putText(panel, _ascii(st.banner), (16, y), FONT, 0.5, (90, 90, 90), 1, cv2.LINE_AA)

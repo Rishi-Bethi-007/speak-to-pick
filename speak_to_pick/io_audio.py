@@ -238,7 +238,8 @@ def make_speech_input(cfg: dict):
         print(f"[speech] loading Whisper '{model}' (downloads on first use) ...")
         sp = SpeechInput(model, cfg.get("language", "en"), device=cfg.get("device", "cpu"),
                          input_device=cfg.get("input_device"), max_s=float(cfg.get("max_seconds", 8)),
-                         silence_s=float(cfg.get("silence_seconds", 0.9)))
+                         silence_s=float(cfg.get("silence_seconds", 0.9)),
+                         save_wav="logs/last_recording.wav" if cfg.get("save_last_recording", True) else None)
         print("[speech] ready: click the window and press SPACE to talk")
         return sp
     except ImportError as e:

@@ -299,7 +299,8 @@ class StudyController(Controller):
         self.live_judging = live_judging
         self.show_target = not live_judging  # mock pilot: mark the target on screen
         order = " -> ".join(c for _b, c in self.plan)
-        self.state.banner = f"{pid}: {order}"
+        self.state.banner = pid  # the order is printed in the terminal only: participants must not see it
+        self.state.strategy = ""
         self.state.status = "Press N to start the first trial."
         print(f"[study] {pid}, order of strategies: {order}. Press N in the window (or type :n) to start.")
 
@@ -346,8 +347,11 @@ class StudyController(Controller):
         n_main = sum(1 for b, *_ in self.queue_ if b != "practice")
         idx = sum(1 for b, *_ in self.queue_[: self.k + 1] if b != "practice")
         label = "Practice" if block == "practice" else f"Trial {idx}/{n_main}"
+        # Participants see "Version 1/2/3", never the strategy name (that would bias their ratings).
+        self.state.strategy = "Practice" if block == "practice" else f"Version {pos}"
         self.state.banner = f"{self.pid} | {label} | task {task['id']}"
-        self.state.status = "Look at the task card, then give your command."
+        self.state.status = ("Give your command for the object with the white arrow." if self.show_target
+                             else "Look at the task card, then give your command.")
         self.waiting = False
         print(f"[study] {label}: task {task['id']} (strategy {cond})"
               + ("" if self.ui and self.ui.mock else " -- arrange the objects as on the card"))
