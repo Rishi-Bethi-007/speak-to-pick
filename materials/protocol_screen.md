@@ -28,8 +28,10 @@ Today it runs on the screen, no real robot. We are testing the system, not you. 
 Say: *"Each time, the part with the white arrow is the one you want. Press N when you are ready, then
 press the space bar once and say which part the robot should pick, the way you would ask
 a colleague. If the system asks you something, answer it. Press N for the next task."*
-- Explain only the controls (N = next task, Space = talk). **Never suggest how to phrase a command.**
-- If speech fails twice in a row, they can type the command instead and press Enter.
+- Explain only the controls: **N** = next task, **Space** = speak, **T** = type a command in the box at the
+  bottom right (Enter sends, Esc cancels). Speaking or typing are both fine; let them choose.
+  **Never suggest how to phrase a command.**
+- Don't press Esc yourself unless the box is open: outside the box, Esc closes the program.
 
 ## 4. Three blocks (3 × 8 tasks, about 5 min each)
 - The participant works through the tasks. You don't help, except with controls.

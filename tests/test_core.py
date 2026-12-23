@@ -431,3 +431,37 @@ def test_study_never_shows_strategy_names():
         assert not any(n in shown for n in ("guess", "confirm", "adaptive")), shown
         if ctl.finished:
             break
+
+
+def test_window_text_box_types_and_sends():
+    import queue as _q
+
+    from speak_to_pick.app import UI
+
+    ui = UI.__new__(UI)  # no camera or window needed
+    ui.q, ui.typing, ui.typed = _q.Queue(), False, ""
+    keys = []
+
+    class Ctl:
+        def on_key(self, k):
+            keys.append(k)
+
+    ctl = Ctl()
+    assert not ui.on_window_key(ord("n"), ctl) and keys == ["n"]       # shortcut when not typing
+    ui.on_window_key(ord("t"), ctl)
+    assert ui.typing
+    for ch in "pick the nx star":                                       # n and x type, no shortcuts
+        ui.on_window_key(ord(ch), ctl)
+    ui.on_window_key(8, ctl)
+    ui.on_window_key(8, ctl)
+    ui.on_window_key(ord("a"), ctl)
+    ui.on_window_key(ord("r"), ctl)
+    assert keys == ["n"] and ui.typed == "pick the nx star"[:-2] + "ar"
+    ui.on_window_key(13, ctl)
+    assert not ui.typing and ui.q.get_nowait() == ("pick the nx star", "text", 1.0)
+    ui.on_window_key(13, ctl)
+    ui.on_window_key(ord("x"), ctl)
+    ui.on_window_key(27, ctl)                                           # Esc cancels typing, doesn't quit
+    assert not ui.typing and ui.q.empty()
+    assert not ui.on_window_key(ord("q"), ctl)                          # Q no longer quits
+    assert ui.on_window_key(27, ctl)                                    # Esc quits

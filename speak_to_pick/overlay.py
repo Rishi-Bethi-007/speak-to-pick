@@ -38,6 +38,8 @@ class OverlayState:
     target_hint: int | None = None   # study: the task's target (shown only on the experimenter view)
     banner: str = ""                 # study: trial info
     info: str = ""                   # small status line, e.g. detection time
+    typing: bool = False             # the text box is open
+    typed: str = ""                  # what has been typed so far
 
 
 def _ascii(text: str) -> str:
@@ -123,8 +125,29 @@ def render(frame, scene: Scene | None, st: OverlayState, show_target: bool = Fal
         wrapped = textwrap.wrap(_ascii(f"{'You' if who == 'you' else 'Robot'}: {text}"), 44)
         lines.extend((ln, colour) for ln in wrapped)
         lines.append(("", DARK))
-    max_lines = max(1, (h - y - 10) // 20)
+    box_h = 46
+    max_lines = max(1, (h - y - box_h - 24) // 20)
     for ln, colour in lines[-max_lines:]:
         cv2.putText(panel, ln, (16, y), FONT, 0.48, colour, 1, cv2.LINE_AA)
         y += 20
+    _text_box(panel, h - box_h - 12, box_h, st)
     return np.hstack([img, panel])
+
+
+def _text_box(panel, y0, box_h, st: OverlayState):
+    """The typing box at the bottom of the panel."""
+    x0, x1 = 16, PANEL_W - 16
+    if st.typing:
+        cv2.rectangle(panel, (x0, y0), (x1, y0 + box_h), (255, 255, 255), -1)
+        cv2.rectangle(panel, (x0, y0), (x1, y0 + box_h), (200, 120, 30), 2)
+        text = _ascii(st.typed)
+        while text and cv2.getTextSize(text + "|", FONT, 0.55, 1)[0][0] > x1 - x0 - 20:
+            text = text[1:]  # long text: show the end
+        cv2.putText(panel, text + "|", (x0 + 10, y0 + 29), FONT, 0.55, DARK, 1, cv2.LINE_AA)
+        cv2.putText(panel, "Enter = send   Esc = cancel", (x0, y0 - 8), FONT, 0.42, (120, 120, 120), 1,
+                    cv2.LINE_AA)
+    else:
+        cv2.rectangle(panel, (x0, y0), (x1, y0 + box_h), (238, 238, 236), -1)
+        cv2.rectangle(panel, (x0, y0), (x1, y0 + box_h), (200, 200, 200), 1)
+        cv2.putText(panel, "Press T to type a command", (x0 + 10, y0 + 29), FONT, 0.5, (140, 140, 140), 1,
+                    cv2.LINE_AA)

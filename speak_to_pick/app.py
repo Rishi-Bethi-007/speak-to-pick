@@ -7,10 +7,11 @@
     python -m speak_to_pick benchmark -m rule ollama:qwen2.5:3b   # rule matcher vs LLM
     python -m speak_to_pick questionnaire -p P01 -c guess
 
-Keys in the window: V or SPACE = push to talk, Q = quit.
+Keys in the window: SPACE = speak, T (or Enter) = type a command (Enter sends, Esc cancels),
+Esc = quit (when not typing).
 Free mode: 1/2/3 = guess/confirm/adaptive, N = next table layout, R = reset, H = robot home.
 Study:     N = start next trial / next block, C/X = mark pick correct/wrong (live camera), K = skip trial.
-Commands can always be typed in the terminal (text input).
+Commands can also be typed in the terminal (experimenter / headless use).
 """
 
 from __future__ import annotations
@@ -63,6 +64,8 @@ class UI:
         self.last_img = None
         self.robot_status = ""
         self._last_scene = None
+        self.typing = False   # the text box in the window is open
+        self.typed = ""
         cam_cfg = cfg.get("camera", {})
         self.view_rotate = int(cam_cfg.get("view_rotate", 0)) if cfg.get("detector", {}).get("type") == "ina700" else 0
         self.max_width = int(cfg.get("display", {}).get("max_width", 1100))
@@ -84,7 +87,7 @@ class UI:
                 from . import io_audio
 
                 print(f"[speech] not available: {io_audio.SPEECH_ERROR or 'unknown reason'}")
-                print("[speech] you can type commands in this terminal instead")
+                print("[speech] press T in the window to type commands instead")
                 self._speech_warned = True
             return
         if self.listening:
@@ -145,8 +148,9 @@ class UI:
             scene = ctl.display_scene(live)
             ctl.state.listening = self.listening
             ms = getattr(self.det, "last_ms", None)
-            talk = "SPACE = talk (click this window first)" if self.speech else "type commands in the terminal"
+            talk = "SPACE = speak | T = type" if self.speech else "T = type a command"
             ctl.state.info = (f"Detection {ms:.0f} ms | " if ms else "") + talk
+            ctl.state.typing, ctl.state.typed = self.typing, self.typed
             if self.robot_status:
                 ctl.state.status = f"Robot: {self.robot_status}"
                 self.robot_status = ""
@@ -158,12 +162,8 @@ class UI:
                 key = cv2.waitKey(30) & 0xFF
             else:
                 time.sleep(0.03)
-            if key in (ord("q"), 27):
+            if key not in (255, -1) and self.on_window_key(key, ctl):
                 break
-            if key in (ord("v"), ord(" ")):
-                self.start_voice()
-            elif key != 255 and key != -1:
-                ctl.on_key(chr(key).lower())
             try:
                 text, modality, conf = self.q.get_nowait()
             except queue.Empty:
@@ -179,6 +179,35 @@ class UI:
             self.last_img = render(vframe, vscene, ctl.state, show_target=ctl.show_target)
             self.save_frame()
         self.close()
+
+    def on_window_key(self, key: int, ctl: "Controller") -> bool:
+        """Handle one key from the window. Returns True to quit.
+
+        While the text box is open every key types (so N, C, X ... can't trigger
+        study actions by accident); otherwise keys are shortcuts.
+        """
+        if self.typing:
+            if key in (13, 10):                     # Enter: send
+                text = self.typed.strip()
+                self.typing, self.typed = False, ""
+                if text:
+                    self.q.put((text, "text", 1.0))
+            elif key == 27:                         # Esc: cancel
+                self.typing, self.typed = False, ""
+            elif key in (8, 127):                   # Backspace
+                self.typed = self.typed[:-1]
+            elif 32 <= key < 127 and len(self.typed) < 80:
+                self.typed += chr(key)
+            return False
+        if key == 27:                               # Esc quits (Q no longer does: too easy to hit by mistake)
+            return True
+        if key in (ord("t"), ord("T"), 13, 10):
+            self.typing, self.typed = True, ""
+        elif key == ord(" "):
+            self.start_voice()
+        else:
+            ctl.on_key(chr(key).lower())
+        return False
 
     def close(self):
         self.speaker.close()
