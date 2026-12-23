@@ -1,0 +1,59 @@
+# Speak-to-Pick configuration (lab setup: Basler camera, INA700 model, real robot).
+
+# ---- The INA700 code (camera, model, calibration, robot link) ----------------
+ina700:
+  root: ../pi4_working.grade      # the INA700 folder that holds scripts/, data/, runs/
+  weights:                        # empty = INA700 default (runs/obb/.../best_ncnn_model)
+  conf: 0.25
+  imgsz: 640                      # smaller = faster, less exact (INA700 dashboard --imgsz)
+  shapes: [circle, square, hexagon, triangle, star]   # drop shapes the model gets wrong
+  shape_check: true               # INA700 check: a star/square mislabelled as another shape
+  calibration:                    # empty = INA700 data/calibration.json
+  colour_names: {grey: black}     # detected colour -> the word used for it (the dark triangle counts as black)
+
+camera:
+  type: ina700          # mock | image (still frames) | ina700 (Basler via INA700) | opencv (webcam)
+  path: ../pi4_working.grade/data/captured_frames   # for type: image
+  index: 0              # opencv only
+  width: 960
+  height: 600
+  view_rotate: 0        # 0/1/2/3 quarter turns so the operator's side is at the BOTTOM of the view
+                        # ("left/right/front" in commands follow the view)
+
+detector:
+  type: ina700          # mock | ina700
+  interval_s: 1.0       # live camera: re-detect at most this often (seconds)
+
+display:
+  max_width: 1100       # the 2448x2048 Basler frame is shrunk to this width on screen
+
+matcher:
+  backend: hybrid       # rule | hybrid | ollama | openai | anthropic | wizard
+  llm: ollama           # hybrid only: which LLM rewrites unusual wording
+  model: "qwen2.5:3b"
+  timeout_s: 20
+
+strategy: adaptive      # guess | confirm | adaptive (free mode; the study sets it per block)
+max_questions: 3
+
+speech:
+  enabled: true
+  model: small.en
+  device: cpu
+  input_device: 1       # from `python -m speak_to_pick mics`; empty = Windows default microphone
+  max_seconds: 8
+  silence_seconds: 0.9
+  language: en
+
+tts:
+  engine: pyttsx3       # pyttsx3 | none
+
+robot:
+  type: ina700          # dry (prints the pick) | ina700 (real robot via INA700 MainModule.mod)
+  host: 192.168.125.8   # THIS PC's address = the address in ServerCommuncatio line 52
+  port: 5000
+  hover_on_confirm: false  # MainModule.mod has no hover move
+
+study:
+  tasks: tasks/tasks.yaml
+  log_dir: logs

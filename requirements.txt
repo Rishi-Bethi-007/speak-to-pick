@@ -1,0 +1,15 @@
+# core (runs everything in mock mode)
+numpy
+opencv-python
+pyyaml
+scipy
+pandas
+matplotlib
+pytest
+
+# optional, install when you go live
+# faster-whisper      # speech-to-text
+# sounddevice         # microphone
+# pyttsx3             # offline text-to-speech
+# ultralytics         # YOLO (INA700 model)
+# pypylon             # Basler camera

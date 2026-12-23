@@ -1,0 +1,82 @@
+# Matcher benchmark: does the matcher return exactly the objects that fit?
+#
+# `expect` lists the object indices (0-based, in the layout) that fit the
+# command. Ambiguous commands list ALL fitting objects: a matcher that picks
+# just one of them fails, because then the strategies can't ask.
+# An empty list means nothing fits ("I can't find that").
+#
+# Layout "lab" copies the INA700 sample frame; layout "dup" adds duplicates
+# (as with a second part set).
+
+layouts:
+  lab:
+    - {shape: square, colour: red, x: 0.35, y: 0.25}    # 0
+    - {shape: circle, colour: white, x: 0.51, y: 0.25}     # 1
+    - {shape: square, colour: black, x: 0.70, y: 0.26}     # 2
+    - {shape: star, colour: blue, x: 0.31, y: 0.53}        # 3
+    - {shape: star, colour: green, x: 0.72, y: 0.56}       # 4
+    - {shape: hexagon, colour: white, x: 0.35, y: 0.79}    # 5
+    - {shape: triangle, colour: black, x: 0.50, y: 0.82}    # 6
+    - {shape: hexagon, colour: red, x: 0.68, y: 0.80}   # 7
+  dup:
+    - {shape: star, colour: green, x: 0.30, y: 0.50}       # 0
+    - {shape: star, colour: green, x: 0.70, y: 0.50}       # 1
+    - {shape: hexagon, colour: red, x: 0.50, y: 0.25}   # 2
+    - {shape: hexagon, colour: red, x: 0.50, y: 0.78}   # 3
+    - {shape: circle, colour: white, x: 0.15, y: 0.25}     # 4
+    - {shape: triangle, colour: black, x: 0.85, y: 0.80}    # 5
+
+commands:
+  # direct
+  - {layout: lab, type: direct, text: "pick the red square", expect: [0]}
+  - {layout: lab, type: direct, text: "the white circle", expect: [1]}
+  - {layout: lab, type: direct, text: "grab the green star", expect: [4]}
+  - {layout: lab, type: direct, text: "take the black triangle", expect: [6]}
+  # synonyms
+  - {layout: lab, type: synonym, text: "the red cube", expect: [0]}
+  - {layout: lab, type: synonym, text: "pick up the white disc", expect: [1]}
+  - {layout: lab, type: synonym, text: "the black block", expect: [2]}
+  - {layout: lab, type: synonym, text: "the red nut", expect: [7]}
+  - {layout: lab, type: synonym, text: "the round white piece", expect: [1]}
+  # colour words people mix up
+  - {layout: lab, type: colour-mixup, text: "the grey triangle", expect: [6]}
+  - {layout: lab, type: colour-mixup, text: "the orange hexagon", expect: [7]}
+  # speech-to-text errors and typos
+  - {layout: lab, type: asr-error, text: "pick the read square", expect: [0]}
+  - {layout: lab, type: asr-error, text: "the blew star", expect: [3]}
+  - {layout: lab, type: asr-error, text: "the white hexagone", expect: [5]}
+  - {layout: lab, type: asr-error, text: "grab the green start", expect: [4]}
+  # ambiguous: every fitting object must be returned
+  - {layout: lab, type: ambiguous, text: "pick the star", expect: [3, 4]}
+  - {layout: lab, type: ambiguous, text: "the red one", expect: [0, 7]}
+  - {layout: lab, type: ambiguous, text: "take the square", expect: [0, 2]}
+  - {layout: lab, type: ambiguous, text: "the hexagon", expect: [5, 7]}
+  - {layout: lab, type: ambiguous, text: "the white one", expect: [1, 5]}
+  - {layout: dup, type: ambiguous, text: "pick the green star", expect: [0, 1]}
+  - {layout: dup, type: ambiguous, text: "the red hexagon", expect: [2, 3]}
+  # spatial
+  - {layout: lab, type: spatial, text: "the left star", expect: [3]}
+  - {layout: lab, type: spatial, text: "the square on the right", expect: [2]}
+  - {layout: lab, type: spatial, text: "the hexagon on the right", expect: [7]}
+  - {layout: lab, type: spatial, text: "the white one at the back", expect: [1]}
+  - {layout: lab, type: spatial, text: "the white one at the front", expect: [5]}
+  - {layout: dup, type: spatial, text: "the left green star", expect: [0]}
+  - {layout: dup, type: spatial, text: "the red hexagon at the front", expect: [3]}
+  - {layout: dup, type: spatial, text: "the hexagon at the back", expect: [2]}
+  # added after the pilot (said by the user, 9 Dec): "corner" was misread by the LLM as a shape
+  - {layout: lab, type: spatial, text: "the top right corner, please", expect: [2]}
+  # relations to other objects
+  - {layout: lab, type: relation, text: "the star next to the red square", expect: [3]}
+  - {layout: lab, type: relation, text: "the square to the right of the white circle", expect: [2]}
+  - {layout: lab, type: relation, text: "the shape between the two hexagons", expect: [6]}
+  - {layout: dup, type: relation, text: "the green star next to the triangle", expect: [1]}
+  # indirect descriptions
+  - {layout: lab, type: indirect, text: "the six-sided red piece", expect: [7]}
+  - {layout: lab, type: indirect, text: "the three-cornered one", expect: [6]}
+  - {layout: lab, type: indirect, text: "the star that is the colour of grass", expect: [4]}
+  - {layout: lab, type: indirect, text: "the star that is the colour of the sky", expect: [3]}
+  - {layout: lab, type: indirect, text: "the dark square", expect: [2]}
+  # nothing fits
+  - {layout: lab, type: not-found, text: "the purple star", expect: []}
+  - {layout: lab, type: not-found, text: "pick the green circle", expect: []}
+  - {layout: lab, type: not-found, text: "the yellow triangle", expect: []}

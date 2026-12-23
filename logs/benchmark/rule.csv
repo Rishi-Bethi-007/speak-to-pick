@@ -1,0 +1,44 @@
+type,command,expected,got,correct,outcome,exact_flag,latency_s,fallback,error,interpretation
+direct,pick the red square,[2],[2],1,correct,1,0.003,0,,red square
+direct,the white circle,[5],[5],1,correct,1,0.0,0,,white circle
+direct,grab the green star,[8],[8],1,correct,1,0.0,0,,green star
+direct,take the black triangle,[4],[4],1,correct,1,0.0,0,,black triangle
+synonym,the red cube,[2],[2],1,correct,1,0.0,0,,red square
+synonym,pick up the white disc,[5],[5],1,correct,1,0.0,0,,white circle
+synonym,the black block,[7],[7],1,correct,1,0.0,0,,black square
+synonym,the red nut,[6],[6],1,correct,1,0.0,0,,red hexagon
+synonym,the round white piece,[5],[5],1,correct,1,0.0,0,,white circle
+colour-mixup,the grey triangle,[4],[4],1,correct,1,0.0,0,,grey triangle
+colour-mixup,the orange hexagon,[6],[6],1,correct,1,0.0,0,,orange hexagon
+asr-error,pick the read square,[2],[2],1,correct,1,0.0,0,,red square
+asr-error,the blew star,[1],[1],1,correct,1,0.0,0,,blue star
+asr-error,the white hexagone,[3],[3],1,correct,1,0.001,0,,white hexagon
+asr-error,grab the green start,[8],[8],1,correct,1,0.0,0,,green star
+ambiguous,pick the star,"[1, 8]","[1, 8]",1,correct,0,0.0,0,,star
+ambiguous,the red one,"[2, 6]","[2, 6]",1,correct,0,0.0,0,,red
+ambiguous,take the square,"[2, 7]","[2, 7]",1,correct,0,0.0,0,,square
+ambiguous,the hexagon,"[3, 6]","[3, 6]",1,correct,0,0.0,0,,hexagon
+ambiguous,the white one,"[3, 5]","[3, 5]",1,correct,0,0.0,0,,white
+ambiguous,pick the green star,"[2, 5]","[2, 5]",1,correct,0,0.0,0,,green star
+ambiguous,the red hexagon,"[3, 4]","[3, 4]",1,correct,0,0.0,0,,red hexagon
+spatial,the left star,[1],[1],1,correct,1,0.0,0,,"star, left"
+spatial,the square on the right,[7],[7],1,correct,1,0.0,0,,"square, right"
+spatial,the hexagon on the right,[6],[6],1,correct,1,0.0,0,,"hexagon, right"
+spatial,the white one at the back,[5],[5],1,correct,1,0.0,0,,"white, back"
+spatial,the white one at the front,[3],[3],1,correct,1,0.0,0,,"white, front"
+spatial,the left green star,[2],[2],1,correct,1,0.0,0,,"green star, left"
+spatial,the red hexagon at the front,[4],[4],1,correct,1,0.0,0,,"red hexagon, front"
+spatial,the hexagon at the back,[3],[3],1,correct,1,0.0,0,,"hexagon, back"
+spatial,"the top right corner, please",[7],[7],1,correct,1,0.0,0,,right back
+relation,the star next to the red square,[1],[1],1,correct,1,0.0,0,,"star, near red square"
+relation,the square to the right of the white circle,[7],[7],1,correct,1,0.0,0,,"square, right of white circle"
+relation,the shape between the two hexagons,[4],[4],1,correct,1,0.0,0,,between the two hexagons
+relation,the green star next to the triangle,[5],[5],1,correct,1,0.0,0,,"green star, near triangle"
+indirect,the six-sided red piece,[6],"[2, 6]",0,asks,0,0.0,0,,red
+indirect,the three-cornered one,[4],"[1, 2, 3, 4, 5, 6, 7, 8]",0,asks,0,0.0,0,,(nothing recognised)
+indirect,the star that is the colour of grass,[8],"[1, 8]",0,asks,0,0.0,0,,star
+indirect,the star that is the colour of the sky,[1],"[1, 8]",0,asks,0,0.0,0,,star
+indirect,the dark square,[7],[7],1,correct,1,0.0,0,,black square
+not-found,the purple star,[],[],1,correct,0,0.0,0,,purple star
+not-found,pick the green circle,[],[],1,correct,0,0.0,0,,green circle
+not-found,the yellow triangle,[],[],1,correct,0,0.0,0,,yellow triangle
